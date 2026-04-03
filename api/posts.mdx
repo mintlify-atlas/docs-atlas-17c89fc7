@@ -1,0 +1,244 @@
+---
+title: 'Posts API'
+description: 'Create, read, update, and delete posts. Free plan users are limited to three posts.'
+---
+
+All posts endpoints require an authenticated session. Every post is scoped to the user who created it — users cannot read or modify another user's posts.
+
+<Note>
+See the [API overview](/api/overview) for details on authentication, error codes, and response format.
+</Note>
+
+---
+
+## List posts
+
+Retrieve all posts belonging to the currently authenticated user.
+
+```
+GET /api/posts
+```
+
+### Request
+
+No request body or query parameters are required.
+
+### Response
+
+Returns a JSON array of post objects.
+
+<ResponseField name="id" type="string" required>
+  The unique post identifier (cuid).
+</ResponseField>
+
+<ResponseField name="title" type="string" required>
+  The post title.
+</ResponseField>
+
+<ResponseField name="published" type="boolean" required>
+  Whether the post is publicly published.
+</ResponseField>
+
+<ResponseField name="createdAt" type="string" required>
+  ISO 8601 timestamp of when the post was created.
+</ResponseField>
+
+### Error codes
+
+| Status | Cause |
+|--------|-------|
+| `403` | No valid session. |
+| `500` | Unexpected server error. |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl https://<your-domain>/api/posts \
+  --cookie "next-auth.session-token=<your-session-token>"
+```
+
+</CodeGroup>
+
+```json Response
+[
+  {
+    "id": "clx1abc123",
+    "title": "My first post",
+    "published": false,
+    "createdAt": "2024-01-15T10:30:00.000Z"
+  },
+  {
+    "id": "clx2def456",
+    "title": "Getting started with Taxonomy",
+    "published": true,
+    "createdAt": "2024-01-20T14:00:00.000Z"
+  }
+]
+```
+
+---
+
+## Create a post
+
+Create a new post for the currently authenticated user.
+
+```
+POST /api/posts
+```
+
+<Warning>
+Free plan users are limited to **3 posts**. Attempting to create a fourth post returns `402 Payment Required`. Upgrade to the Pro plan to create unlimited posts.
+</Warning>
+
+### Request body
+
+<ParamField body="title" type="string" required>
+  The post title. No minimum or maximum length is enforced at creation time.
+</ParamField>
+
+<ParamField body="content" type="any">
+  The post body as an EditorJS block structure. Optional at creation — posts are created as drafts.
+</ParamField>
+
+### Response
+
+Returns a JSON object with the new post's `id`.
+
+<ResponseField name="id" type="string" required>
+  The unique identifier of the newly created post.
+</ResponseField>
+
+### Error codes
+
+| Status | Cause |
+|--------|-------|
+| `402` | Free plan limit of 3 posts reached. |
+| `403` | No valid session. |
+| `422` | Request body failed validation. Response body is an array of Zod issues. |
+| `500` | Unexpected server error. |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl https://<your-domain>/api/posts \
+  --request POST \
+  --cookie "next-auth.session-token=<your-session-token>" \
+  --header "Content-Type: application/json" \
+  --data '{"title": "My new post"}'
+```
+
+</CodeGroup>
+
+```json Response
+{ "id": "clx3ghi789" }
+```
+
+---
+
+## Update a post
+
+Update the title or content of an existing post. Only the post's author can update it.
+
+```
+PATCH /api/posts/{postId}
+```
+
+### Path parameters
+
+<ParamField path="postId" type="string" required>
+  The unique identifier of the post to update.
+</ParamField>
+
+### Request body
+
+All fields are optional. Only fields present in the request body are updated.
+
+<ParamField body="title" type="string">
+  The updated post title. Must be between 3 and 128 characters.
+</ParamField>
+
+<ParamField body="content" type="any">
+  The updated post body as an EditorJS block structure.
+</ParamField>
+
+### Response
+
+Returns `200 OK` with no body on success.
+
+### Error codes
+
+| Status | Cause |
+|--------|-------|
+| `403` | No valid session, or the post does not belong to the current user. |
+| `422` | Request body failed validation. `title` must be 3–128 characters if provided. |
+| `500` | Unexpected server error. |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl https://<your-domain>/api/posts/clx3ghi789 \
+  --request PATCH \
+  --cookie "next-auth.session-token=<your-session-token>" \
+  --header "Content-Type: application/json" \
+  --data '{"title": "An updated title"}'
+```
+
+</CodeGroup>
+
+---
+
+## Delete a post
+
+Permanently delete a post. Only the post's author can delete it. This action cannot be undone.
+
+```
+DELETE /api/posts/{postId}
+```
+
+### Path parameters
+
+<ParamField path="postId" type="string" required>
+  The unique identifier of the post to delete.
+</ParamField>
+
+### Request
+
+No request body is required.
+
+### Response
+
+Returns `204 No Content` with no body on success.
+
+### Error codes
+
+| Status | Cause |
+|--------|-------|
+| `403` | No valid session, or the post does not belong to the current user. |
+| `422` | Route params failed validation. |
+| `500` | Unexpected server error. |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl https://<your-domain>/api/posts/clx3ghi789 \
+  --request DELETE \
+  --cookie "next-auth.session-token=<your-session-token>"
+```
+
+</CodeGroup>
+
+---
+
+## Ownership verification
+
+For `PATCH` and `DELETE` requests, the handler calls `verifyCurrentUserHasAccessToPost` before performing any write. This function queries the database for a post matching both the given `postId` **and** the current user's `id`. If no such record exists — whether because the post doesn't exist or belongs to a different user — the route returns `403 Forbidden`.
+
+This design ensures users can never modify or delete posts they did not create, even if they know another post's ID.

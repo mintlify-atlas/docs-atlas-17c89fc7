@@ -1,0 +1,206 @@
+---
+title: Content & Blog Overview
+description: How Taxonomy manages content using Contentlayer, MDX, and a structured set of document types for docs, blog posts, guides, pages, and authors.
+---
+
+Taxonomy uses [Contentlayer](https://contentlayer.dev) to transform MDX files into type-safe data that Next.js can consume at build time. All content lives under the `content/` directory in the project root and is organized by document type.
+
+## How Contentlayer works
+
+Contentlayer reads your MDX files, validates frontmatter against a schema you define in `contentlayer.config.js`, and emits strongly-typed JSON that you import like any other module. No database, no API calls at runtime.
+
+<Steps>
+  <Step title="Define document types">
+    Each content type (Doc, Post, Guide, Author, Page) is defined in `contentlayer.config.js` with its required and optional frontmatter fields.
+  </Step>
+  <Step title="Write MDX files">
+    Drop `.mdx` files into the matching directory under `content/`. Contentlayer picks them up automatically based on the `filePathPattern` for each type.
+  </Step>
+  <Step title="Build-time processing">
+    At build time, Contentlayer validates frontmatter, runs remark and rehype plugins, and generates typed exports in `.contentlayer/generated/`.
+  </Step>
+  <Step title="Import in Next.js">
+    Import the generated data with `import { allDocs } from 'contentlayer/generated'` and use it in your Next.js pages or layouts.
+  </Step>
+</Steps>
+
+<Note>
+  Contentlayer also computes two additional fields automatically for every document type: `slug` (the full path prefixed with `/`) and `slugAsParams` (the path with the top-level segment removed). You do not need to add these to your frontmatter.
+</Note>
+
+## Content directory structure
+
+All content lives under `content/` and is separated by document type:
+
+```
+content/
+├── docs/          # Documentation pages  (Doc type)
+│   └── documentation/
+│       ├── index.mdx
+│       ├── components.mdx
+│       ├── code-blocks.mdx
+│       └── style-guide.mdx
+├── blog/          # Blog posts            (Post type)
+│   ├── deploying-next-apps.mdx
+│   ├── server-client-components.mdx
+│   ├── dynamic-routing-static-regeneration.mdx
+│   └── preview-mode-headless-cms.mdx
+├── guides/        # How-to guides         (Guide type)
+├── authors/       # Author profiles       (Author type)
+└── pages/         # Static pages          (Page type)
+```
+
+## Document types
+
+Taxonomy defines five document types. Each has its own frontmatter schema.
+
+<Tabs>
+  <Tab title="Doc">
+    Matches files under `docs/**/*.mdx`. Used for all documentation pages.
+
+    | Field         | Type      | Required | Default |
+    | ------------- | --------- | -------- | ------- |
+    | `title`       | `string`  | Yes      | —       |
+    | `description` | `string`  | No       | —       |
+    | `published`   | `boolean` | No       | `true`  |
+
+    **Example frontmatter:**
+
+    ```yaml
+    ---
+    title: Components
+    description: Use React components in Markdown using MDX.
+    ---
+    ```
+
+  </Tab>
+  <Tab title="Post">
+    Matches files under `blog/**/*.mdx`. Used for blog articles.
+
+    | Field         | Type       | Required | Default |
+    | ------------- | ---------- | -------- | ------- |
+    | `title`       | `string`   | Yes      | —       |
+    | `description` | `string`   | No       | —       |
+    | `date`        | `date`     | Yes      | —       |
+    | `published`   | `boolean`  | No       | `true`  |
+    | `image`       | `string`   | Yes      | —       |
+    | `authors`     | `string[]` | Yes      | —       |
+
+    **Example frontmatter:**
+
+    ```yaml
+    ---
+    title: Deploying Next.js Apps
+    description: How to deploy your Next.js apps on Vercel.
+    image: /images/blog/blog-post-3.jpg
+    date: "2023-01-02"
+    authors:
+      - shadcn
+    ---
+    ```
+
+  </Tab>
+  <Tab title="Guide">
+    Matches files under `guides/**/*.mdx`. Used for how-to and tutorial content.
+
+    | Field         | Type      | Required | Default |
+    | ------------- | --------- | -------- | ------- |
+    | `title`       | `string`  | Yes      | —       |
+    | `description` | `string`  | No       | —       |
+    | `date`        | `date`    | Yes      | —       |
+    | `published`   | `boolean` | No       | `true`  |
+    | `featured`    | `boolean` | No       | `false` |
+
+    **Example frontmatter:**
+
+    ```yaml
+    ---
+    title: Getting Started with Taxonomy
+    description: A step-by-step guide to setting up your Taxonomy project.
+    date: "2023-02-15"
+    featured: true
+    ---
+    ```
+
+  </Tab>
+  <Tab title="Author">
+    Matches files under `authors/**/*.mdx`. Author profiles are referenced by slug in blog post frontmatter.
+
+    | Field         | Type     | Required | Default |
+    | ------------- | -------- | -------- | ------- |
+    | `title`       | `string` | Yes      | —       |
+    | `description` | `string` | No       | —       |
+    | `avatar`      | `string` | Yes      | —       |
+    | `twitter`     | `string` | Yes      | —       |
+
+    **Example frontmatter:**
+
+    ```yaml
+    ---
+    title: shadcn
+    avatar: /images/avatars/shadcn.jpg
+    twitter: https://twitter.com/shadcn
+    ---
+    ```
+
+  </Tab>
+  <Tab title="Page">
+    Matches files under `pages/**/*.mdx`. Used for standalone static pages such as the privacy policy or terms of service.
+
+    | Field         | Type     | Required | Default |
+    | ------------- | -------- | -------- | ------- |
+    | `title`       | `string` | Yes      | —       |
+    | `description` | `string` | No       | —       |
+
+    **Example frontmatter:**
+
+    ```yaml
+    ---
+    title: Privacy Policy
+    description: How we handle your data.
+    ---
+    ```
+
+  </Tab>
+</Tabs>
+
+## Computed fields
+
+Contentlayer automatically computes two fields for every document type. You never write these in frontmatter — they are derived from the file path.
+
+| Field          | Type     | Example value                              | How it's computed                                              |
+| -------------- | -------- | ------------------------------------------ | -------------------------------------------------------------- |
+| `slug`         | `string` | `/docs/documentation/components`           | `/${doc._raw.flattenedPath}`                                   |
+| `slugAsParams` | `string` | `documentation/components`                 | Flattened path with the first segment (e.g. `docs`) stripped   |
+
+## How content is rendered
+
+### Docs
+
+The docs layout reads the `allDocs` collection, finds the doc matching the current URL params, and passes its compiled `body.code` to the `<Mdx>` component:
+
+```tsx
+import { allDocs } from "contentlayer/generated"
+import { Mdx } from "@/components/mdx-components"
+
+const doc = allDocs.find((d) => d.slugAsParams === params.slug.join("/"))
+
+return <Mdx code={doc.body.code} />
+```
+
+### Blog posts
+
+Blog posts follow the same pattern using the `allPosts` collection. The post listing page filters by `published: true` and sorts by `date` descending before rendering.
+
+### MDX processing pipeline
+
+Every document type runs through the same remark/rehype plugin pipeline defined in `contentlayer.config.js`:
+
+| Plugin                    | Purpose                                                            |
+| ------------------------- | ------------------------------------------------------------------ |
+| `remark-gfm`              | GitHub Flavored Markdown — tables, strikethrough, task lists, autolinks |
+| `rehype-slug`             | Adds `id` attributes to headings for anchor links                  |
+| `rehype-pretty-code`      | Syntax-highlighted code blocks powered by Shiki (theme: `github-dark`) |
+| `rehype-autolink-headings` | Wraps heading text in anchor tags for deep linking                |
+
+See [Code Blocks](/content/code-blocks) for details on the highlighting features `rehype-pretty-code` provides.

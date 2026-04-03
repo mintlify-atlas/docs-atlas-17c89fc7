@@ -1,0 +1,80 @@
+---
+title: Dashboard
+description: View and manage all your posts from a single place, and navigate to account settings and billing.
+---
+
+The dashboard is your home after signing in. It lists every post you have created along with its publish status, and gives you quick access to the editor, settings, and billing.
+
+## What you see
+
+The main area of the dashboard shows a list of your posts ordered by the most recently updated. Each row displays:
+
+- **Post title** — the title you gave the post in the editor
+- **Status** — either `Draft` or `Published`
+- **Created date** — when the post was first created
+- **Actions menu** — a `…` icon that opens edit and delete options
+
+If you have not created any posts yet, the page shows an empty state prompt with a **New Post** button.
+
+## Creating a post
+
+<Steps>
+  <Step title="Click New Post">
+    Click the **New Post** button in the top-right corner of the dashboard header.
+
+    <Note>
+      On the free plan you can create up to **3 posts**. If you have reached the limit, a toast notification appears: _"Limit of 3 posts reached. Please upgrade to the PRO plan."_ You need to upgrade before you can create another post.
+    </Note>
+  </Step>
+  <Step title="Get taken to the editor">
+    The app creates a new post titled "Untitled Post" and immediately redirects you to the editor at `/editor/{postId}`.
+  </Step>
+  <Step title="Write your post">
+    Give the post a title and add content using the block editor. See the [Editor](/features/editor) page for full details.
+  </Step>
+</Steps>
+
+## Managing existing posts
+
+Each post in the list has an actions menu you can open by clicking the **`…`** icon on the right side of the row.
+
+<CardGroup cols={2}>
+  <Card title="Edit" icon="pencil">
+    Opens the post in the editor. You can update the title, content, and publish status.
+  </Card>
+  <Card title="Delete" icon="trash">
+    Permanently removes the post. A confirmation dialog appears before deletion — this action cannot be undone.
+  </Card>
+</CardGroup>
+
+### Deleting a post
+
+<Steps>
+  <Step title="Open the actions menu">
+    Click the **`…`** icon next to the post you want to remove.
+  </Step>
+  <Step title="Select Delete">
+    Click **Delete** in the dropdown. A confirmation dialog opens.
+  </Step>
+  <Step title="Confirm deletion">
+    Click **Delete** in the dialog to confirm. The post is permanently removed and the list refreshes.
+
+    <Warning>
+      Deletion is permanent. There is no way to recover a deleted post.
+    </Warning>
+  </Step>
+</Steps>
+
+## Dashboard navigation
+
+The sidebar navigation lets you move between the three main sections of the dashboard:
+
+| Section | Path | What it does |
+|---|---|---|
+| Posts | `/dashboard` | Your post list (the default view) |
+| Settings | `/dashboard/settings` | Update your display name |
+| Billing | `/dashboard/billing` | View your current plan and upgrade or manage your subscription |
+
+## Free plan post limit
+
+Free accounts can hold a maximum of **3 posts**. This limit is enforced when you click **New Post**. Once you reach 3 posts you must either delete an existing post or [upgrade to the PRO plan](/features/subscriptions) before creating more.

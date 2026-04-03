@@ -1,0 +1,112 @@
+---
+title: "Introduction"
+description: "Taxonomy is an open source Next.js 13 application demonstrating authentication, Stripe subscriptions, a rich-text post editor, and MDX-powered docs and blog — all built with the App Router."
+---
+
+Taxonomy is an experiment by [@shadcn](https://twitter.com/shadcn) to explore how a modern full-stack SaaS application behaves when built entirely with Next.js 13 features: the App Router, React Server Components, route handlers, and streaming UI.
+
+It is **not a starter template**. Instead, it is a reference implementation you can read, run, and learn from.
+
+<Note>
+  Taxonomy targets the Next.js 13 canary and uses `appDir: true` in
+  `next.config.mjs`. Expect rough edges in development performance while the App
+  Router matures.
+</Note>
+
+## What Taxonomy demonstrates
+
+Taxonomy covers the full surface area of a production SaaS product in a single repository:
+
+- User authentication with magic-link email and GitHub OAuth
+- Stripe billing with a free tier (3 posts) and a paid PRO tier (unlimited posts)
+- A block-based rich-text post editor powered by Editor.js
+- MDX documentation and blog rendered with Contentlayer
+- A Prisma data layer backed by a MySQL-compatible database (PlanetScale)
+- Accessible, unstyled UI primitives from Radix UI
+- Utility-first styling with Tailwind CSS
+- End-to-end TypeScript with runtime validation via Zod
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="App Router" icon="layout-grid">
+    Nested layouts, route groups, loading UI, and React Server Components using
+    the Next.js 13 `/app` directory.
+  </Card>
+  <Card title="Authentication" icon="lock">
+    NextAuth.js with GitHub OAuth and Postmark magic-link email. Session data
+    stored in the database via the Prisma adapter.
+  </Card>
+  <Card title="Stripe subscriptions" icon="credit-card">
+    Free and PRO plans wired to real Stripe products. Webhook handler syncs
+    subscription state back to the database.
+  </Card>
+  <Card title="Post editor" icon="pencil">
+    Block-based rich-text editing with Editor.js. Posts are stored as JSON in
+    the database and belong to the authenticated user.
+  </Card>
+  <Card title="MDX docs and blog" icon="book-open">
+    Contentlayer compiles MDX content at build time. Syntax highlighting via
+    rehype-pretty-code with a `github-dark` theme.
+  </Card>
+  <Card title="Prisma ORM" icon="database">
+    MySQL schema with models for `User`, `Account`, `Session`, `Post`, and
+    `VerificationToken`. Stripe customer data stored on the `User` model.
+  </Card>
+  <Card title="Radix UI" icon="circle-dot">
+    Fully accessible, unstyled primitives (accordion, dialog, dropdown, toast,
+    and more) composed into the application's component library.
+  </Card>
+  <Card title="Tailwind CSS" icon="paintbrush">
+    Utility-first styling with the Typography plugin for prose content,
+    `tailwindcss-animate` for motion, and dark mode support via `next-themes`.
+  </Card>
+</CardGroup>
+
+## Architecture overview
+
+### Route groups
+
+The App Router directory is organised into route groups that each carry their own layout:
+
+| Group | Path prefix | Purpose |
+|---|---|---|
+| `(auth)` | `/login`, `/register` | Sign-in and registration pages |
+| `(dashboard)` | `/dashboard` | Protected user dashboard, billing, and settings |
+| `(editor)` | `/editor/[postId]` | Full-screen post editor |
+| `(docs)` | `/docs` | MDX documentation site |
+| `(marketing)` | `/` | Public marketing pages and blog |
+
+### Tech stack
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 13 (App Router, canary) |
+| Language | TypeScript 4.7 |
+| Auth | NextAuth.js 4 + `@next-auth/prisma-adapter` |
+| Database ORM | Prisma 4 (MySQL / PlanetScale) |
+| Content | Contentlayer + MDX |
+| Payments | Stripe |
+| Email | Postmark |
+| UI primitives | Radix UI |
+| Styling | Tailwind CSS 3 |
+| Validation | Zod |
+| Icons | Lucide React |
+
+### Data model
+
+The Prisma schema defines five models:
+
+- **User** — core identity record; holds Stripe customer/subscription fields directly on the row
+- **Account** — OAuth provider accounts linked to a user
+- **Session** — active NextAuth sessions
+- **VerificationToken** — magic-link tokens for email sign-in
+- **Post** — user-created posts stored as Editor.js JSON; `published` flag controls visibility
+
+## Get started
+
+Ready to run Taxonomy locally? The quickstart walks you through cloning the repo, wiring up environment variables, and starting the dev server.
+
+<Card title="Quickstart" icon="rocket" href="/quickstart">
+  Clone, configure, and run Taxonomy in under 10 minutes.
+</Card>

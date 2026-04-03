@@ -1,0 +1,257 @@
+---
+title: Style Guide
+description: Typography conventions, heading levels, writing style, and formatting rules for Taxonomy documentation and blog content.
+---
+
+This page documents the typographic conventions and writing guidelines for content in Taxonomy. All styling is handled by `@tailwindcss/typography` through the `prose` class, combined with the custom element overrides in `components/mdx-components.tsx`.
+
+<Note>
+  The styles described here are applied automatically — you do not need to add classes or HTML attributes to your Markdown. Write plain Markdown and the correct styles are applied at render time.
+</Note>
+
+---
+
+## Headings
+
+Taxonomy supports six heading levels in MDX, but in practice you should use only `h2` through `h4`. Each level has distinct visual weight and spacing.
+
+| Level | Markdown | Size       | When to use                              |
+| ----- | -------- | ---------- | ---------------------------------------- |
+| h1    | `#`      | `text-4xl` | Page title only — set by frontmatter, not the body |
+| h2    | `##`     | `text-3xl` | Major sections of a page                 |
+| h3    | `###`    | `text-2xl` | Subsections within an h2                 |
+| h4    | `####`   | `text-xl`  | Rarely used; fine-grained sub-subsections |
+| h5    | `#####`  | `text-lg`  | Avoid — same size as body text           |
+| h6    | `######` | `text-base`| Avoid — no visual distinction from body  |
+
+<Warning>
+  Do not use `h5` or `h6`. They render at the same size as body text and provide no meaningful visual hierarchy. Restructure your content to fit within `h2`–`h4` if you find yourself reaching for them.
+</Warning>
+
+The page title is always the `title` field from frontmatter, rendered as `h1`. Never write a `#` heading at the top of your MDX body — this results in two `h1` elements on the page.
+
+### Heading spacing
+
+`h2` has `mt-10` top margin and a bottom border (`border-b pb-1`). `h3` and below have `mt-8`. When two headings appear consecutively (h2 followed immediately by h3), CSS removes the redundant gap automatically so they sit closer together than a paragraph followed by a heading.
+
+---
+
+## Paragraphs
+
+Paragraphs use `leading-7` line height. Every paragraph except the first on the page has `mt-6` top margin. This creates a consistent vertical rhythm without requiring any manual spacing.
+
+Write one idea per paragraph. Keep paragraphs short — three to five sentences is a good target for documentation. Longer paragraphs are acceptable in blog posts where narrative flow matters more.
+
+---
+
+## Emphasis
+
+Use emphasis sparingly so it retains meaning.
+
+- **Bold** (`**text**`) — use for UI labels, key terms on first introduction, and critical information.
+- _Italic_ (`_text_`) — use for titles of external works, technical terms being defined, or light emphasis.
+- `inline code` (`` `text` ``) — use for all code, file names, CLI commands, config keys, and component names.
+
+Do not combine bold and italic for emphasis. If content is important enough to need both, it probably belongs in a `<Callout>` instead.
+
+---
+
+## Lists
+
+### Unordered lists
+
+Use unordered lists (`-`) for items without a meaningful order:
+
+```mdx
+- Write content using MDX.
+- Transform and validate content using Contentlayer.
+- MDX components such as `<Callout />` and `<Card />`.
+```
+
+- Write content using MDX.
+- Transform and validate content using Contentlayer.
+- MDX components such as `<Callout />` and `<Card />`.
+
+### Ordered lists
+
+Use ordered lists (`1.`) when sequence matters, such as step-by-step instructions:
+
+```mdx
+1. Beautiful code blocks with syntax highlighting.
+2. Support for VS Code themes.
+3. Works with hundreds of languages.
+```
+
+1. Beautiful code blocks with syntax highlighting.
+2. Support for VS Code themes.
+3. Works with hundreds of languages.
+
+### Nested lists
+
+Avoid nesting lists more than one level deep. Deeply nested lists are hard to read and usually indicate that the content structure should be rethought. Prefer additional headings or separate paragraphs.
+
+---
+
+## Links
+
+Links render as `font-medium` with a 4px underline offset. The colour is intentionally dark gray rather than blue.
+
+```mdx
+See [rehype-pretty-code](https://github.com/atomiks/rehype-pretty-code) for the full feature list.
+```
+
+Internal links should use root-relative paths without file extensions:
+
+```mdx
+See the [MDX Components](/content/mdx-components) page for details.
+```
+
+When linking inline code, the underline passes through the code style:
+
+```mdx
+The [`useMDXComponent`](https://github.com/contentlayerdev/contentlayer) hook compiles body code.
+```
+
+---
+
+## Blockquotes
+
+Blockquotes render with a left border and muted text color. Use them sparingly — typically for direct quotations from external sources or for emphasising a key statement.
+
+```mdx
+> Typography is pretty important if you don't want your stuff to look like trash.
+> Make it good then it won't be bad.
+```
+
+> Typography is pretty important if you don't want your stuff to look like trash.
+> Make it good then it won't be bad.
+
+For callout-style notices, prefer the `<Callout>` component over a blockquote — it has explicit visual hierarchy and type semantics.
+
+---
+
+## Callouts
+
+Use `<Callout>` for contextual notices that sit outside the main prose flow. Choose the type that best matches the severity of the information.
+
+```mdx
+<Callout>
+
+A default callout for supplementary notes and tips.
+
+</Callout>
+
+<Callout type="warning">
+
+A warning callout for caveats and non-obvious behaviour.
+
+</Callout>
+
+<Callout type="danger">
+
+A danger callout for breaking changes, destructive operations, or data loss risks.
+
+</Callout>
+```
+
+See [MDX Components](/content/mdx-components#callout) for the full props reference.
+
+---
+
+## Tables
+
+Tables are supported via GitHub Flavored Markdown (`remark-gfm`). Use them for structured comparisons or reference data:
+
+```mdx
+| Field       | Type     | Required | Default |
+| ----------- | -------- | -------- | ------- |
+| `title`     | `string` | Yes      | —       |
+| `published` | `boolean`| No       | `true`  |
+```
+
+| Field       | Type      | Required | Default |
+| ----------- | --------- | -------- | ------- |
+| `title`     | `string`  | Yes      | —       |
+| `published` | `boolean` | No       | `true`  |
+
+Keep table columns focused. If a table grows beyond four or five columns, consider whether a list or definition format would be clearer.
+
+---
+
+## Code blocks
+
+All fenced code blocks require a language tag. Never write an unlabelled code block:
+
+````mdx
+```ts
+const x = 1
+```
+````
+
+See [Code Blocks](/content/code-blocks) for the full guide to titles, line highlighting, word highlighting, and line numbers.
+
+---
+
+## Images
+
+Use the `<Image>` component (Next.js optimised) when you need to specify dimensions:
+
+```mdx
+<Image
+  src="/images/blog/blog-post-4.jpg"
+  width="718"
+  height="404"
+  alt="Dashboard showing the post editor interface"
+/>
+```
+
+Standard Markdown image syntax (`![alt](src)`) is also supported and renders with `rounded-md border`. Always write descriptive `alt` text.
+
+---
+
+## GitHub Flavored Markdown
+
+Taxonomy uses `remark-gfm`, which extends standard Markdown with:
+
+- **Tables** — pipe-delimited tables as shown above
+- **Strikethrough** — `~~deleted text~~`
+- **Task lists** — `- [ ] unchecked` / `- [x] checked`
+- **Autolinks** — bare URLs like `https://example.com` and `www.example.com` are automatically converted to anchor tags
+- **Email autolinks** — `contact@example.com` becomes a `mailto:` link
+
+---
+
+## Writing style
+
+<AccordionGroup>
+  <Accordion title="Voice and tone">
+    Write in second person ("you"). Use active voice. Be direct — documentation does not need to be warm or encouraging, it needs to be clear.
+
+    Avoid:
+    - Filler phrases: "In order to", "It is important to note that", "Please be aware"
+    - Marketing language: "powerful", "seamless", "effortlessly"
+    - Hedging: "might", "could possibly", "in some cases"
+  </Accordion>
+  <Accordion title="Sentence case headings">
+    Use sentence case for all headings: capitalise only the first word and proper nouns. Do not use title case.
+
+    - Correct: `## How content is rendered`
+    - Incorrect: `## How Content Is Rendered`
+  </Accordion>
+  <Accordion title="Code in prose">
+    Wrap all code references in backticks, including: file names (`contentlayer.config.js`), component names (`<Callout />`), CLI commands (`npm run build`), config keys (`reactStrictMode`), and npm package names (`rehype-pretty-code`).
+  </Accordion>
+  <Accordion title="Frontmatter fields">
+    Every page requires a `title`. Include a `description` — it is used for SEO and displayed below the page title. Keep descriptions concise (one or two sentences) and accurate.
+
+    ```yaml
+    ---
+    title: Code Blocks
+    description: Advanced code blocks with highlighting, file names and more.
+    ---
+    ```
+  </Accordion>
+  <Accordion title="Blank lines around block elements">
+    Leave a blank line before and after block-level MDX components (`<Callout>`, `<Card>`, `<Image>`). This ensures the Markdown parser correctly separates block and inline content and prevents rendering artefacts.
+  </Accordion>
+</AccordionGroup>

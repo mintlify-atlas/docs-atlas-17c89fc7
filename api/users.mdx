@@ -1,0 +1,127 @@
+---
+title: 'Users API'
+description: 'Update user profile information and manage Stripe billing sessions.'
+---
+
+The Users API exposes two endpoints: one for updating the authenticated user's display name, and one for generating a Stripe billing URL (either a Checkout session to upgrade or a Customer Portal session to manage an existing subscription).
+
+<Note>
+See the [API overview](/api/overview) for details on authentication, error codes, and response format.
+</Note>
+
+---
+
+## Update user name
+
+Update the display name of a specific user. Users can only update their own name — the `userId` in the path must match the ID of the currently authenticated session.
+
+```
+PATCH /api/users/{userId}
+```
+
+### Path parameters
+
+<ParamField path="userId" type="string" required>
+  The unique identifier of the user to update. Must match the ID of the authenticated user.
+</ParamField>
+
+### Request body
+
+<ParamField body="name" type="string" required>
+  The new display name. Must be between 3 and 32 characters.
+</ParamField>
+
+### Response
+
+Returns `200 OK` with no body on success.
+
+### Error codes
+
+| Status | Cause |
+|--------|-------|
+| `403` | No valid session, or `userId` does not match the authenticated user's ID. |
+| `422` | Request body failed validation. `name` must be 3–32 characters. Response body is an array of Zod issues. |
+| `500` | Unexpected server error. |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl https://<your-domain>/api/users/clx1abc123 \
+  --request PATCH \
+  --cookie "next-auth.session-token=<your-session-token>" \
+  --header "Content-Type: application/json" \
+  --data '{"name": "Jane Smith"}'
+```
+
+</CodeGroup>
+
+<Tip>
+The `userId` is available on the NextAuth session object as `session.user.id`. In the Taxonomy dashboard, this value is populated from the database record created at sign-up.
+</Tip>
+
+---
+
+## Get Stripe billing URL
+
+Generate a Stripe URL for the currently authenticated user. The URL returned depends on the user's current subscription status:
+
+- **Free plan user** — returns a Stripe Checkout URL to start a new Pro subscription.
+- **Pro plan user** — returns a Stripe Customer Portal URL to manage or cancel their existing subscription.
+
+In both cases the user is redirected back to `/dashboard/billing` after completing the Stripe flow.
+
+```
+GET /api/users/stripe
+```
+
+### Request
+
+No request body or path parameters are required. The endpoint uses the authenticated session to look up the user's subscription state.
+
+### Response
+
+<ResponseField name="url" type="string" required>
+  A one-time Stripe-hosted URL. Redirect the user to this URL to begin the Checkout or Portal flow.
+</ResponseField>
+
+### Error codes
+
+| Status | Cause |
+|--------|-------|
+| `403` | No valid session, or the session user has no email address. |
+| `422` | An unexpected Zod validation error occurred internally. |
+| `500` | Unexpected server error, including Stripe API errors. |
+
+### Example
+
+<CodeGroup>
+
+```bash cURL
+curl https://<your-domain>/api/users/stripe \
+  --cookie "next-auth.session-token=<your-session-token>"
+```
+
+</CodeGroup>
+
+```json Response — free plan user
+{ "url": "https://checkout.stripe.com/c/pay/cs_test_..." }
+```
+
+```json Response — Pro plan user
+{ "url": "https://billing.stripe.com/session/..." }
+```
+
+### How subscription state is determined
+
+The handler calls `getUserSubscriptionPlan(userId)`, which checks the user's `stripePriceId` and `stripeCurrentPeriodEnd` fields in the database. A user is considered **Pro** when:
+
+1. `stripePriceId` is non-null.
+2. `stripeCurrentPeriodEnd` (plus a 24-hour grace period) is in the future.
+
+If both conditions are true and a `stripeCustomerId` is present, the Stripe Customer Portal is used. Otherwise, a new Checkout session is created.
+
+<Warning>
+Stripe URLs are single-use and expire after a short period. Do not cache or reuse the returned `url`. Always request a new one when the user initiates a billing action.
+</Warning>

@@ -1,0 +1,93 @@
+{
+  "projectType": "saas",
+  "projectName": "Taxonomy",
+  "projectDescription": "An open source Next.js 13 application demonstrating authentication, subscriptions, a rich-text post editor, and MDX-powered docs/blog — built with server components, Prisma, Stripe, and Radix UI.",
+  "theme": "willow",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#040404",
+  "darkColor": "#d8d8d8",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/authentication",
+              "features/dashboard",
+              "features/editor",
+              "features/subscriptions"
+            ]
+          },
+          {
+            "group": "Content & Blog",
+            "pages": [
+              "content/overview",
+              "content/mdx-components",
+              "content/code-blocks",
+              "content/style-guide"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/environment-variables",
+              "configuration/database",
+              "configuration/email"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/vercel",
+              "deployment/planetscale"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "API Routes",
+            "pages": [
+              "api/overview",
+              "api/posts",
+              "api/users",
+              "api/webhooks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Next.js 13 App Router with server and client components",
+    "Authentication via NextAuth.js with GitHub and magic link email",
+    "Subscription billing with Stripe (Free and Pro plans)",
+    "Rich-text post editor powered by Editor.js",
+    "MDX-based documentation and blog via Contentlayer",
+    "Database ORM with Prisma on PlanetScale (MySQL)",
+    "Dark mode support with next-themes",
+    "UI components built with Radix UI and Tailwind CSS"
+  ],
+  "publicApiSurface": [
+    "GET /api/posts — list authenticated user's posts",
+    "POST /api/posts — create a new post (Pro plan: unlimited, Free plan: max 3)",
+    "PATCH /api/posts/[postId] — update a post",
+    "DELETE /api/posts/[postId] — delete a post",
+    "PATCH /api/users/[userId] — update user profile (name)",
+    "POST /api/users/stripe — create Stripe billing portal session",
+    "POST /api/webhooks/stripe — handle Stripe subscription lifecycle events",
+    "GET /api/auth/[...nextauth] — NextAuth.js authentication endpoints",
+    "GET /api/og — generate Open Graph images"
+  ]
+}

@@ -1,0 +1,194 @@
+---
+title: Environment variables
+description: A complete reference for every environment variable used by Taxonomy, grouped by category with setup instructions.
+---
+
+Taxonomy uses [`@t3-oss/env-nextjs`](https://env.t3.gg) with Zod to validate all environment variables at build time. If a required variable is missing or malformed, the application will refuse to start with a descriptive error.
+
+Copy `.env.example` to `.env.local` and fill in the values described below before running the development server.
+
+```bash
+cp .env.example .env.local
+```
+
+<Warning>
+  Never commit `.env.local` to version control. It contains secrets. The repository's `.gitignore` already excludes it.
+</Warning>
+
+---
+
+## App
+
+<ParamField path="NEXT_PUBLIC_APP_URL" type="string" required>
+  The fully-qualified public URL of the app. Used to construct absolute URLs for
+  OG images, email links, and Stripe webhooks.
+
+  In development, set this to `http://localhost:3000`. In production, set it to
+  your deployed domain, e.g. `https://app.example.com`.
+</ParamField>
+
+---
+
+## Authentication (NextAuth.js)
+
+Taxonomy uses [NextAuth.js](https://next-auth.js.org) with two providers: GitHub OAuth and a magic-link email provider backed by Postmark.
+
+<ParamField path="NEXTAUTH_URL" type="string">
+  The canonical URL of your deployment. NextAuth uses this to construct callback
+  URLs.
+
+  This variable is **optional in production** on Vercel — NextAuth infers the
+  URL automatically from the `VERCEL_URL` environment variable. You must set it
+  explicitly in development (`http://localhost:3000`) and on non-Vercel hosts.
+</ParamField>
+
+<ParamField path="NEXTAUTH_SECRET" type="string" required>
+  A random secret used to sign and encrypt JWTs and session cookies. Must be at
+  least 1 character, but use a long random string in practice.
+
+  Generate one with:
+
+  ```bash
+  openssl rand -base64 32
+  ```
+</ParamField>
+
+<ParamField path="GITHUB_CLIENT_ID" type="string" required>
+  The Client ID from your GitHub OAuth App. Create an OAuth App under **GitHub →
+  Settings → Developer settings → OAuth Apps**. Set the callback URL to
+  `<NEXTAUTH_URL>/api/auth/callback/github`.
+</ParamField>
+
+<ParamField path="GITHUB_CLIENT_SECRET" type="string" required>
+  The Client Secret from your GitHub OAuth App. Generated alongside the Client
+  ID in the GitHub developer settings.
+</ParamField>
+
+<ParamField path="GITHUB_ACCESS_TOKEN" type="string" required>
+  A GitHub personal access token (classic or fine-grained). Used to fetch data
+  from the GitHub API for features such as contributor stats. Generate one under
+  **GitHub → Settings → Developer settings → Personal access tokens**.
+
+  The minimum required scope for read-only public data is `public_repo`.
+</ParamField>
+
+---
+
+## Database (PlanetScale)
+
+<ParamField path="DATABASE_URL" type="string" required>
+  A MySQL connection string pointing to your database. The default value in
+  `.env.example` targets a local MySQL instance:
+
+  ```
+  mysql://root:root@localhost:3306/taxonomy?schema=public
+  ```
+
+  For PlanetScale, the URL follows this format and must include
+  `sslaccept=strict`:
+
+  ```
+  mysql://<username>:<password>@<host>/<database>?sslaccept=strict
+  ```
+
+  Copy the exact connection string from the PlanetScale dashboard under **Connect → Connect with Prisma**.
+</ParamField>
+
+---
+
+## Email (Postmark)
+
+Taxonomy sends transactional email through [Postmark](https://postmarkapp.com) for magic-link sign-in and new account activation.
+
+<ParamField path="SMTP_FROM" type="string" required>
+  The sender email address displayed in outgoing emails. Must be a verified
+  sender signature in your Postmark account, e.g. `hello@example.com`.
+</ParamField>
+
+<ParamField path="POSTMARK_API_TOKEN" type="string" required>
+  The server API token from your Postmark server. Found under **Postmark →
+  Servers → Your Server → API Tokens**.
+</ParamField>
+
+<ParamField path="POSTMARK_SIGN_IN_TEMPLATE" type="string" required>
+  The numeric ID of the Postmark email template used for returning users signing
+  in with a magic link. Create a template in Postmark and paste its ID here.
+
+  The template receives the `action_url` and `product_name` model variables.
+</ParamField>
+
+<ParamField path="POSTMARK_ACTIVATION_TEMPLATE" type="string" required>
+  The numeric ID of the Postmark email template used for new users activating
+  their account for the first time.
+
+  The template receives the same `action_url` and `product_name` model
+  variables.
+</ParamField>
+
+---
+
+## Subscriptions (Stripe)
+
+<ParamField path="STRIPE_API_KEY" type="string" required>
+  Your Stripe secret key. Use a test-mode key (`sk_test_...`) in development and
+  a live-mode key (`sk_live_...`) in production. Found under **Stripe Dashboard
+  → Developers → API keys**.
+</ParamField>
+
+<ParamField path="STRIPE_WEBHOOK_SECRET" type="string" required>
+  The signing secret for your Stripe webhook endpoint. Taxonomy verifies this
+  signature on every incoming webhook to prevent spoofed events.
+
+  Obtain this from **Stripe Dashboard → Developers → Webhooks → your endpoint →
+  Signing secret**. For local testing, use the Stripe CLI:
+
+  ```bash
+  stripe listen --forward-to localhost:3000/api/webhooks/stripe
+  ```
+
+  The CLI prints a `whsec_...` secret you can use as `STRIPE_WEBHOOK_SECRET`
+  during development.
+</ParamField>
+
+<ParamField path="STRIPE_PRO_MONTHLY_PLAN_ID" type="string" required>
+  The Stripe Price ID for the Pro monthly subscription plan, e.g.
+  `price_1OA...`. Create a product and price in the Stripe Dashboard under
+  **Products**, then copy the Price ID.
+</ParamField>
+
+---
+
+## Full `.env.local` template
+
+```bash .env.local
+# App
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+
+# Authentication (NextAuth.js)
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=
+
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+GITHUB_ACCESS_TOKEN=
+
+# Database (PlanetScale)
+DATABASE_URL="mysql://root:root@localhost:3306/taxonomy?schema=public"
+
+# Email (Postmark)
+SMTP_FROM=
+POSTMARK_API_TOKEN=
+POSTMARK_SIGN_IN_TEMPLATE=
+POSTMARK_ACTIVATION_TEMPLATE=
+
+# Subscriptions (Stripe)
+STRIPE_API_KEY=
+STRIPE_WEBHOOK_SECRET=
+STRIPE_PRO_MONTHLY_PLAN_ID=
+```
+
+<Note>
+  All server-side variables are validated by Zod at startup via `env.mjs`. If
+  validation fails, Next.js will throw an error listing every missing or invalid
+  variable before serving any requests.
+</Note>

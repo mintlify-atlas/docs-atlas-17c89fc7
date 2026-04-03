@@ -1,97 +1,61 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Taxonomy"
+description: "An open source Next.js 13 application built with the new App Router, server components, authentication, subscriptions, and a rich-text post editor."
 ---
 
-## Setting up
+Taxonomy is a full-stack SaaS application that showcases everything new in Next.js 13 — including the App Router, server and client components, route handlers, and streaming. It ships with authentication, Stripe billing, a block-based post editor, and an MDX-powered docs and blog system.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Set up Taxonomy locally and run your first development server in minutes.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Authentication" icon="lock" href="/features/authentication">
+    Sign in with GitHub or magic link email using NextAuth.js.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Subscriptions" icon="credit-card" href="/features/subscriptions">
+    Upgrade to Pro with Stripe billing and unlock unlimited posts.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore REST endpoints for posts, users, and Stripe webhooks.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What's inside
 
-Everything you need to create world-class documentation.
+Taxonomy demonstrates how to wire together a modern Next.js 13 application with production-grade tooling:
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Post editor" icon="pen-to-square" href="/features/editor">
+    A block-based rich-text editor powered by Editor.js.
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Dashboard" icon="gauge" href="/features/dashboard">
+    Manage your posts and account settings from a protected dashboard.
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Content & Blog" icon="newspaper" href="/content/overview">
+    MDX-based docs and blog rendered via Contentlayer.
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="Deployment" icon="cloud" href="/deployment/vercel">
+    Deploy to Vercel with a PlanetScale MySQL database in minutes.
   </Card>
-</Columns>
+</CardGroup>
 
-## Need inspiration?
+## Get started
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Clone and install">
+    Clone the repository and install dependencies with pnpm.
+  </Step>
+  <Step title="Configure environment">
+    Copy `.env.example` to `.env.local` and fill in your credentials for the database, NextAuth, Stripe, and email provider.
+  </Step>
+  <Step title="Run the dev server">
+    Start Contentlayer and Next.js together with `pnpm dev`.
+  </Step>
+  <Step title="Sign in and explore">
+    Open `http://localhost:3000`, sign in, and start creating posts from your dashboard.
+  </Step>
+</Steps>
+
+<Note>
+  Taxonomy uses the Next.js 13 App Router and React Server Components. Some features require a database connection and third-party service credentials to work locally.
+</Note>

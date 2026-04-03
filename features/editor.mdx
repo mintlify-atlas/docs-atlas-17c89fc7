@@ -1,0 +1,91 @@
+---
+title: Editor
+description: Write and format posts using a block-based editor that supports headings, lists, code, embeds, tables, and more.
+---
+
+The editor opens automatically when you create a new post or click **Edit** on an existing one. It uses a block-based model — every piece of content is a distinct block that you can add, move, and format independently.
+
+## Editor layout
+
+When the editor opens you see:
+
+- A **Back** link in the top-left that returns you to the dashboard
+- The current **publish status** (`Draft` or `Published`) next to the Back link
+- A **Save** button in the top-right
+- A large **title field** at the top of the document
+- The **content area** below the title where you write and add blocks
+
+## Writing your title
+
+Click the title field (placeholder text: _"Post title"_) and type your post's title. The field expands automatically as you type — there is no character limit displayed, but keep titles concise for readability.
+
+## Adding and formatting content
+
+The content area accepts blocks. To interact with blocks:
+
+- **Start typing** to create a paragraph block immediately.
+- **Press `Tab`** to open the block command menu and choose a different block type.
+
+### Available block types
+
+<CardGroup cols={2}>
+  <Card title="Paragraph" icon="align-left">
+    Plain text. The default block when you start typing.
+  </Card>
+  <Card title="Header" icon="heading">
+    Section heading. Supports multiple levels (H1–H6).
+  </Card>
+  <Card title="List" icon="list">
+    Ordered or unordered list of items.
+  </Card>
+  <Card title="Code block" icon="terminal">
+    Multi-line preformatted code with syntax highlighting.
+  </Card>
+  <Card title="Embed" icon="link">
+    Embed content from external URLs (YouTube, Twitter, etc.).
+  </Card>
+  <Card title="Table" icon="table">
+    Rows and columns for structured data.
+  </Card>
+  <Card title="Inline code" icon="code">
+    Highlight a short snippet of code inline within text.
+  </Card>
+  <Card title="Link" icon="arrow-up-right-from-square">
+    Add a hyperlink to selected text or as a standalone link block with a preview.
+  </Card>
+</CardGroup>
+
+### Using the command menu
+
+Press <kbd>Tab</kbd> anywhere in the content area to open the block command menu. Scroll or type to filter block types, then press <kbd>Enter</kbd> to insert the selected block.
+
+<Tip>
+  The inline toolbar appears when you select text inside a paragraph or heading. Use it to apply bold, italic, inline code, or link formatting without opening the command menu.
+</Tip>
+
+## Saving your work
+
+Click the **Save** button in the top-right corner to save your changes. While saving, a spinner appears on the button. When the save completes, a toast notification confirms: _"Your post has been saved."_
+
+<Note>
+  The editor does **not** auto-save in the background. You must click **Save** manually to persist your changes. If you navigate away without saving, any unsaved changes are lost.
+</Note>
+
+## Draft vs. published
+
+Every post has a status that is shown next to the **Back** link at the top of the editor:
+
+<CardGroup cols={2}>
+  <Card title="Draft" icon="file">
+    The post is only visible to you. It does not appear publicly.
+  </Card>
+  <Card title="Published" icon="globe">
+    The post is publicly accessible.
+  </Card>
+</CardGroup>
+
+The publish status is managed via the API when you save. The status label in the editor reflects the stored state of the post.
+
+## Returning to the dashboard
+
+Click **Back** (top-left) at any time to return to `/dashboard`. Save your work first — unsaved changes are not preserved when you navigate away.

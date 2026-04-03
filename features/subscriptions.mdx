@@ -1,0 +1,90 @@
+---
+title: Subscriptions
+description: Compare the Free and Pro plans, learn how to upgrade, and manage your billing through the Stripe portal.
+---
+
+Taxonomy offers two plans. The free plan lets you get started immediately with no payment required. The PRO plan removes all content limits.
+
+## Plans at a glance
+
+<CardGroup cols={2}>
+  <Card title="Free" icon="circle">
+    - Up to **3 posts**
+    - Full access to the block editor
+    - All editor block types
+    - No credit card required
+  </Card>
+  <Card title="PRO" icon="bolt">
+    - **Unlimited posts**
+    - Full access to the block editor
+    - All editor block types
+    - Billed monthly via Stripe
+  </Card>
+</CardGroup>
+
+## Free plan limits
+
+On the free plan you can create up to **3 posts**. When you try to create a fourth post, the app blocks the request and shows a toast notification:
+
+> _"Limit of 3 posts reached. Please upgrade to the PRO plan."_
+
+To continue creating posts you must either delete an existing post or upgrade to PRO.
+
+<Note>
+  Deleting a post frees up a slot on the free plan immediately. If you only need to replace old content, you can delete one post and create another without upgrading.
+</Note>
+
+## Upgrading to PRO
+
+<Steps>
+  <Step title="Open the dashboard">
+    Sign in and navigate to `/dashboard`.
+  </Step>
+  <Step title="Go to Billing">
+    In the sidebar, click **Billing** to open `/dashboard/billing`.
+  </Step>
+  <Step title="Click Upgrade to PRO">
+    The Billing page shows your current plan and a description. Click **Upgrade to PRO**.
+  </Step>
+  <Step title="Complete checkout in Stripe">
+    You are redirected to a Stripe-hosted checkout page. Enter your payment details and confirm the subscription.
+
+    <Note>
+      This app uses Stripe's test environment. You can use Stripe's [test card numbers](https://stripe.com/docs/testing#cards) to complete checkout without being charged.
+    </Note>
+  </Step>
+  <Step title="Return to the dashboard">
+    After a successful payment, Stripe redirects you back to the app. Your plan is updated to PRO and the post limit is removed.
+  </Step>
+</Steps>
+
+## Managing an active PRO subscription
+
+If you are already on the PRO plan, the **Upgrade to PRO** button is replaced by **Manage Subscription**. Clicking it redirects you to the Stripe billing portal where you can:
+
+- View your billing history and download invoices
+- Update your payment method
+- Cancel your subscription
+
+### Canceling your subscription
+
+When you cancel, your PRO access remains active until the end of the current billing period. The Billing page shows a notice with the exact date your plan will end:
+
+> _"Your plan will be canceled on [date]."_
+
+After the period ends your account reverts to the free plan and the 3-post limit is re-applied. Posts you have already created above the limit are not automatically deleted, but you will not be able to create new ones until you are below the limit or re-subscribe.
+
+<Warning>
+  Canceling your subscription does not delete your posts. However, once your account reverts to the free plan you cannot create new posts if you already have 3 or more.
+</Warning>
+
+## Billing page overview
+
+Navigate to **Dashboard → Billing** to see:
+
+| Element | Description |
+|---|---|
+| Current plan name | Free or PRO |
+| Plan description | A summary of what your current plan includes |
+| Upgrade / Manage button | Initiates Stripe checkout or opens the billing portal |
+| Renewal or cancellation date | Shown on PRO plans — the next renewal date, or the date the plan ends if canceled |

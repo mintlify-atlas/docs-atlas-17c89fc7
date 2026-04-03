@@ -1,0 +1,103 @@
+---
+title: 'API overview'
+description: 'Reference for all HTTP API routes in Taxonomy. All endpoints require an authenticated session and return JSON.'
+---
+
+Taxonomy exposes a set of JSON REST API routes under the `/api` path. These routes are Next.js 13 Route Handlers and are called by the client-side application. You can also call them directly from scripts or external tools as long as you carry a valid session cookie.
+
+## Base URL
+
+All routes are relative to your deployment origin:
+
+```
+https://<your-domain>/api
+```
+
+## Authentication
+
+Taxonomy uses [NextAuth.js](https://next-auth.js.org/) session-based authentication. There are **no API keys**. Every protected route reads the session cookie that NextAuth sets when a user signs in through the browser.
+
+When making requests from a browser the cookie is sent automatically. When making requests from a script or tool, you must copy the session cookie from an authenticated browser session and pass it with each request.
+
+```bash
+curl https://<your-domain>/api/posts \
+  --cookie "next-auth.session-token=<your-session-token>"
+```
+
+<Warning>
+Session tokens are short-lived and tied to a single user. Do not hardcode them or commit them to version control.
+</Warning>
+
+### How authentication is checked
+
+Every protected handler calls `getServerSession(authOptions)` from `next-auth/next`. If the session is missing or invalid the route returns `403 Forbidden` immediately, before any database query runs.
+
+## Response format
+
+All successful responses with a body return `Content-Type: application/json`. Error responses with a body return plain text or a JSON array of Zod validation issues.
+
+```json
+// Example success body
+{ "id": "clx1234abcd" }
+
+// Example 422 validation error body (array of Zod issues)
+[{ "code": "too_small", "path": ["title"], "message": "String must contain at least 3 character(s)" }]
+```
+
+## Error codes
+
+| Status | Meaning | When it occurs |
+|--------|---------|----------------|
+| `200` | OK | Request succeeded with a JSON response body. |
+| `204` | No Content | Successful mutation with no response body (e.g. DELETE). |
+| `400` | Bad Request | Stripe webhook signature verification failed. |
+| `402` | Payment Required | The action requires a Pro plan subscription. |
+| `403` | Forbidden | No valid session, or the session user does not own the resource. |
+| `422` | Unprocessable Entity | Request body failed Zod schema validation. Body contains an array of issues. |
+| `500` | Internal Server Error | An unexpected error occurred on the server. |
+
+### The `RequiresProPlanError`
+
+`RequiresProPlanError` is a custom error class thrown when a free-plan user attempts an action that requires a Pro subscription — for example, creating more than three posts.
+
+```typescript
+export class RequiresProPlanError extends Error {
+  constructor(message = "This action requires a pro plan") {
+    super(message)
+  }
+}
+```
+
+When caught by an API handler it returns `HTTP 402 Payment Required` with the plain-text body `"Requires Pro Plan"`.
+
+A user is considered **Pro** when both conditions are true:
+- Their `stripePriceId` is set in the database.
+- Their `stripeCurrentPeriodEnd` timestamp (plus a one-day grace period) is in the future.
+
+## Available endpoints
+
+### Posts
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET` | `/api/posts` | List all posts belonging to the current user. |
+| `POST` | `/api/posts` | Create a new post. Free plan limited to 3 posts. |
+| `PATCH` | `/api/posts/[postId]` | Update the title or content of a post. |
+| `DELETE` | `/api/posts/[postId]` | Permanently delete a post. |
+
+### Users
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `PATCH` | `/api/users/[userId]` | Update the authenticated user's display name. |
+| `GET` | `/api/users/stripe` | Generate a Stripe Checkout or Billing Portal URL for the current user. |
+
+### Webhooks
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/api/webhooks/stripe` | Receive and process Stripe webhook events. |
+
+<Note>
+Webhook endpoints are called by Stripe, not by your users. They do not use session-based auth — instead they verify the `Stripe-Signature` header using your `STRIPE_WEBHOOK_SECRET`.
+</Note>

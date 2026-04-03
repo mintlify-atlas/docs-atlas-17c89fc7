@@ -1,0 +1,78 @@
+---
+title: Authentication
+description: Sign in to your account using GitHub OAuth or a magic link sent to your email.
+---
+
+Taxonomy supports two sign-in methods: **GitHub OAuth** and **email magic link**. No password is required for either method.
+
+## Sign-in methods
+
+<CardGroup cols={2}>
+  <Card title="GitHub" icon="github">
+    Authorize with your GitHub account. You are redirected back and signed in immediately — no email required.
+  </Card>
+  <Card title="Email magic link" icon="envelope">
+    Enter your email address and receive a one-time sign-in link. No password to create or remember.
+  </Card>
+</CardGroup>
+
+## Signing in with GitHub
+
+<Steps>
+  <Step title="Go to the sign-in page">
+    Navigate to `/login`. You will see a sign-in form with an email field and a GitHub button below it.
+  </Step>
+  <Step title="Click the GitHub button">
+    Click **GitHub**. You are redirected to GitHub's authorization page.
+  </Step>
+  <Step title="Authorize the app">
+    Review the permissions and click **Authorize**. GitHub sends you back to the app.
+  </Step>
+  <Step title="Land on the dashboard">
+    After a successful authorization you are redirected to `/dashboard` where your posts are listed.
+  </Step>
+</Steps>
+
+## Signing in with email
+
+<Steps>
+  <Step title="Go to the sign-in page">
+    Navigate to `/login`.
+  </Step>
+  <Step title="Enter your email address">
+    Type your email into the **Email** field and click **Sign In with Email**.
+  </Step>
+  <Step title="Check your inbox">
+    A toast notification confirms that the link was sent: _"Check your email — We sent you a login link. Be sure to check your spam too."_
+
+    <Note>
+      If this is the first time you are signing in with this email address, you receive an account activation email. Returning users receive a standard sign-in email.
+    </Note>
+  </Step>
+  <Step title="Click the link in the email">
+    Open the email and click the sign-in link. The link is single-use and time-limited.
+  </Step>
+  <Step title="Land on the dashboard">
+    The link signs you in and redirects you to `/dashboard`.
+  </Step>
+</Steps>
+
+## After signing in
+
+Once you are signed in you are redirected to the dashboard. From there you can:
+
+- Create and manage posts
+- Access **Settings** to update your display name
+- Access **Billing** to view or change your subscription plan
+
+<Tip>
+  If you tried to visit a protected page before signing in, you are redirected back to that page after authentication completes.
+</Tip>
+
+## Signing out
+
+Use the account menu in the top navigation to sign out. Your session is cleared immediately and you are returned to the home page.
+
+<Warning>
+  Magic link emails can occasionally land in spam. If you do not see the email within a minute or two, check your spam or junk folder before requesting a new link.
+</Warning>

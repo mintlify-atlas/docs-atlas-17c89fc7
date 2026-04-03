@@ -1,0 +1,179 @@
+---
+title: Deploy to Vercel
+description: Deploy your Taxonomy application to Vercel with environment variables, GitHub OAuth, and Stripe webhooks configured for production.
+---
+
+Vercel is the recommended platform for deploying Taxonomy. It supports Next.js out of the box, handles edge functions, and integrates directly with GitHub for continuous deployment.
+
+<Note>
+  Taxonomy uses the Next.js 13 `app` directory with React Server Components. Vercel's infrastructure is optimized for this architecture and requires no additional configuration.
+</Note>
+
+## Prerequisites
+
+Before deploying, make sure you have:
+
+- A GitHub account with the Taxonomy repository pushed to it
+- A [Vercel account](https://vercel.com/signup)
+- A PlanetScale database provisioned and the `DATABASE_URL` connection string ready (see [PlanetScale setup](/deployment/planetscale))
+- A GitHub OAuth application for production
+- Stripe account with a webhook endpoint and price ID
+
+## Deploy steps
+
+<Steps>
+  <Step title="Push your repository to GitHub">
+    Make sure your Taxonomy fork or clone is pushed to a GitHub repository. Vercel reads directly from GitHub during import and on every subsequent push.
+
+    ```bash
+    git add .
+    git commit -m "ready for deployment"
+    git push origin main
+    ```
+  </Step>
+
+  <Step title="Import the project on Vercel">
+    1. Go to [vercel.com/new](https://vercel.com/new).
+    2. Click **Import Git Repository** and select your Taxonomy repository.
+    3. Vercel will detect it as a Next.js project automatically.
+  </Step>
+
+  <Step title="Configure the build command">
+    Taxonomy uses Contentlayer to process MDX content at build time. Vercel's default Next.js build command does not run Contentlayer, so you must override it.
+
+    In the **Build & Development Settings** section, set:
+
+    | Setting | Value |
+    |---|---|
+    | **Build command** | `pnpm contentlayer build && pnpm next build` |
+    | **Install command** | `pnpm install` |
+    | **Output directory** | *(leave default: `.next`)* |
+
+    <Tip>
+      If you are using `npm` or `yarn` instead of `pnpm`, adjust the install and build commands accordingly. The project's `package.json` `build` script already chains both steps: `contentlayer build && next build`.
+    </Tip>
+  </Step>
+
+  <Step title="Add environment variables">
+    In the **Environment Variables** section, add every variable from your `.env.example`. See the [Environment variables reference](#environment-variables-reference) section below for the full list and guidance on each value.
+
+    <Warning>
+      Do not copy your local `.env.local` file directly to Vercel. Several values — especially `NEXTAUTH_URL`, `NEXT_PUBLIC_APP_URL`, and the Stripe webhook secret — must point to your production domain, not `localhost`.
+    </Warning>
+  </Step>
+
+  <Step title="Deploy">
+    Click **Deploy**. Vercel will install dependencies, run the Contentlayer and Next.js build, and publish your app. The first deploy typically takes 2–4 minutes.
+
+    Once complete, Vercel assigns a deployment URL such as `https://taxonomy-yourname.vercel.app`. Copy this URL — you will need it to finalize the OAuth and Stripe configuration.
+  </Step>
+
+  <Step title="Update OAuth and Stripe for production">
+    After the first successful deploy, update your external services with the production URL:
+
+    - **GitHub OAuth callback:** Set the callback URL in your GitHub OAuth application to `https://your-domain.vercel.app/api/auth/callback/github`.
+    - **Stripe webhook endpoint:** Register `https://your-domain.vercel.app/api/webhooks/stripe` as a webhook endpoint in the Stripe dashboard.
+
+    Then update the corresponding environment variables in Vercel and trigger a redeploy.
+  </Step>
+</Steps>
+
+## Environment variables reference
+
+Add each of these in **Project Settings → Environment Variables** on Vercel. Set the scope to **Production** (and optionally **Preview**) for each one.
+
+### App
+
+| Variable | Example | Description |
+|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | `https://your-domain.vercel.app` | Public base URL used for generating absolute links throughout the app. |
+
+### Authentication
+
+| Variable | Example | Description |
+|---|---|---|
+| `NEXTAUTH_URL` | `https://your-domain.vercel.app` | The canonical URL of your deployment. NextAuth.js uses this to construct callback URLs. Must match your production domain exactly. |
+| `NEXTAUTH_SECRET` | *(random string)* | Secret used to sign and encrypt NextAuth.js JWTs and session cookies. Generate one with `openssl rand -base64 32`. |
+| `GITHUB_CLIENT_ID` | `abc123` | Client ID from your GitHub OAuth application. |
+| `GITHUB_CLIENT_SECRET` | `secret123` | Client secret from your GitHub OAuth application. |
+| `GITHUB_ACCESS_TOKEN` | `ghp_...` | Personal access token used for fetching GitHub data (stars, contributors, etc.) in the marketing pages. |
+
+<Note>
+  Create a **separate** GitHub OAuth application for production. Using the same app as local development will cause callback URL mismatches.
+
+  In your GitHub OAuth app settings, set:
+  - **Homepage URL:** `https://your-domain.vercel.app`
+  - **Authorization callback URL:** `https://your-domain.vercel.app/api/auth/callback/github`
+</Note>
+
+### Database
+
+| Variable | Example | Description |
+|---|---|---|
+| `DATABASE_URL` | `mysql://user:pass@host/taxonomy?sslaccept=strict` | PlanetScale connection string. See [PlanetScale setup](/deployment/planetscale) for how to obtain this. |
+
+### Email
+
+| Variable | Example | Description |
+|---|---|---|
+| `SMTP_FROM` | `noreply@yourdomain.com` | The sender address for all outgoing emails. |
+| `POSTMARK_API_TOKEN` | `abc-123` | API token from your Postmark server. |
+| `POSTMARK_SIGN_IN_TEMPLATE` | `12345` | Postmark template ID for magic link sign-in emails. |
+| `POSTMARK_ACTIVATION_TEMPLATE` | `67890` | Postmark template ID for account activation emails. |
+
+### Stripe
+
+| Variable | Example | Description |
+|---|---|---|
+| `STRIPE_API_KEY` | `sk_live_...` | Stripe secret key. Use `sk_live_` for production, `sk_test_` for preview environments. |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_...` | Signing secret for verifying incoming Stripe webhook events. Obtained when you register the webhook endpoint. |
+| `STRIPE_PRO_MONTHLY_PLAN_ID` | `price_...` | Stripe Price ID for your Pro monthly subscription plan. |
+
+<Warning>
+  Never use `sk_live_` Stripe keys in preview or development deployments. Create separate Stripe webhook endpoints and price IDs for test environments using `sk_test_` keys.
+</Warning>
+
+## Configuring Stripe webhooks for production
+
+Taxonomy processes Stripe subscription events at `POST /api/webhooks/stripe`. You must register this endpoint in the Stripe dashboard so that events like `checkout.session.completed` and `customer.subscription.deleted` are delivered.
+
+<Steps>
+  <Step title="Add the webhook endpoint in Stripe">
+    1. Go to **Stripe Dashboard → Developers → Webhooks**.
+    2. Click **Add endpoint**.
+    3. Set the endpoint URL to `https://your-domain.vercel.app/api/webhooks/stripe`.
+    4. Select the following events to listen for:
+           - `checkout.session.completed`
+           - `invoice.payment_succeeded`
+  </Step>
+
+  <Step title="Copy the webhook signing secret">
+    After creating the endpoint, Stripe shows a **Signing secret** that starts with `whsec_`. Copy this value.
+  </Step>
+
+  <Step title="Set STRIPE_WEBHOOK_SECRET in Vercel">
+    Go to your Vercel project's **Environment Variables** and set `STRIPE_WEBHOOK_SECRET` to the value you copied. Trigger a redeploy for the change to take effect.
+  </Step>
+</Steps>
+
+## Continuous deployment
+
+Once the project is imported, Vercel automatically deploys:
+
+- **Production** on every push to `main`.
+- **Preview** deployments on every pull request, each with its own unique URL.
+
+<Tip>
+  Configure separate environment variables for **Preview** environments pointing to test Stripe keys and a PlanetScale development branch. This keeps production data isolated from pull request testing.
+</Tip>
+
+## Custom domains
+
+To use a custom domain instead of the Vercel-assigned URL:
+
+1. Go to **Project Settings → Domains**.
+2. Add your domain and follow the DNS configuration instructions.
+3. Update `NEXTAUTH_URL` and `NEXT_PUBLIC_APP_URL` to your custom domain.
+4. Update your GitHub OAuth application's callback URL.
+5. Update your Stripe webhook endpoint URL.
+6. Trigger a redeploy.

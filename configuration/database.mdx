@@ -1,0 +1,217 @@
+---
+title: Database
+description: Set up a MySQL database with PlanetScale, sync the Prisma schema, and explore your data with Prisma Studio.
+---
+
+Taxonomy uses [Prisma](https://www.prisma.io) as its ORM with a MySQL-compatible database. The recommended hosting provider is [PlanetScale](https://planetscale.com), a serverless MySQL platform that pairs well with edge-deployed Next.js apps.
+
+---
+
+## Prisma schema overview
+
+The schema is defined in `prisma/schema.prisma` and contains five models.
+
+### User
+
+Stores registered users. Includes optional Stripe subscription fields that are populated when a user upgrades to the Pro plan.
+
+| Field                    | Type       | Notes                                    |
+| ------------------------ | ---------- | ---------------------------------------- |
+| `id`                     | `String`   | CUID primary key                         |
+| `name`                   | `String?`  | Display name                             |
+| `email`                  | `String?`  | Unique                                   |
+| `emailVerified`          | `DateTime?`| Set after magic-link confirmation        |
+| `image`                  | `String?`  | Avatar URL (from OAuth provider)         |
+| `stripeCustomerId`       | `String?`  | Unique Stripe customer ID                |
+| `stripeSubscriptionId`   | `String?`  | Unique active subscription ID            |
+| `stripePriceId`          | `String?`  | Price ID of the active plan              |
+| `stripeCurrentPeriodEnd` | `DateTime?`| Subscription renewal date                |
+
+### Post
+
+Represents a blog post or page authored by a user. Content is stored as JSON (Editor.js block format).
+
+| Field       | Type      | Notes                            |
+| ----------- | --------- | -------------------------------- |
+| `id`        | `String`  | CUID primary key                 |
+| `title`     | `String`  |                                  |
+| `content`   | `Json?`   | Editor.js block output           |
+| `published` | `Boolean` | Default `false`                  |
+| `authorId`  | `String`  | Foreign key → `User.id`          |
+
+### Account
+
+Stores OAuth provider account links (e.g. GitHub). Managed by the NextAuth.js Prisma adapter.
+
+### Session
+
+Stores active user sessions. Also managed by the NextAuth.js adapter.
+
+### VerificationToken
+
+Holds single-use tokens for magic-link email sign-in. Created on login request, consumed on click.
+
+---
+
+## Setting up PlanetScale
+
+<Steps>
+  <Step title="Create a PlanetScale account">
+    Sign up at [planetscale.com](https://planetscale.com) and create a new
+    database. Choose the region closest to your deployment.
+  </Step>
+
+  <Step title="Create a database branch">
+    PlanetScale uses a branching model. Your initial `main` branch is the
+    production branch. For development, create a separate branch:
+
+    ```bash
+    pscale branch create taxonomy development
+    ```
+
+    Or use the PlanetScale web dashboard to create the branch.
+  </Step>
+
+  <Step title="Get the connection string">
+    In the PlanetScale dashboard, open your database, click **Connect**, and
+    select **Connect with Prisma**.
+
+    Copy the generated `DATABASE_URL`. It will look like:
+
+    ```
+    mysql://<username>:<password>@<host>/<database>?sslaccept=strict
+    ```
+
+    Paste this value into your `.env.local` file:
+
+    ```bash .env.local
+    DATABASE_URL="mysql://<username>:<password>@<host>/<database>?sslaccept=strict"
+    ```
+  </Step>
+
+  <Step title="Push the schema">
+    Because PlanetScale does not support Prisma's migration workflow (no foreign
+    key constraints at the database level), use `db push` to sync the schema
+    directly:
+
+    ```bash
+    pnpm prisma db push
+    ```
+
+    This introspects your schema and applies any structural changes to the
+    connected database branch without creating migration files.
+
+    <Note>
+      Prisma migration files exist in `prisma/migrations/` and were used during
+      early development. For PlanetScale deployments, `db push` is the correct
+      workflow because PlanetScale manages schema changes through its own deploy
+      request process.
+    </Note>
+  </Step>
+</Steps>
+
+---
+
+## Running migrations locally
+
+If you are using a standard MySQL instance instead of PlanetScale (for example, a local Docker container), you can use the standard Prisma migration workflow:
+
+```bash
+pnpm prisma migrate dev
+```
+
+The repository includes two historical migrations:
+
+```
+prisma/migrations/
+├── 20221021182747_init/           # Initial schema
+└── 20221118173244_add_stripe_columns/  # Adds Stripe fields to User
+```
+
+---
+
+## The `postinstall` hook
+
+The `package.json` includes a `postinstall` script that runs automatically after every `pnpm install`:
+
+```json package.json
+{
+  "scripts": {
+    "postinstall": "prisma generate"
+  }
+}
+```
+
+`prisma generate` reads `prisma/schema.prisma` and regenerates the Prisma Client type definitions into `node_modules/@prisma/client`. This ensures the generated client always matches the current schema, including on CI and hosting providers like Vercel where dependencies are freshly installed on each deployment.
+
+<Warning>
+  If you skip `pnpm install` and run the app directly, the Prisma Client may be
+  out of date. Always run `pnpm install` after pulling schema changes, or run
+  `pnpm prisma generate` manually.
+</Warning>
+
+---
+
+## Browsing data with Prisma Studio
+
+Prisma Studio is a local web UI for reading and editing database records.
+
+```bash
+pnpm prisma studio
+```
+
+This opens a browser tab at `http://localhost:5555` where you can inspect every table, filter rows, and edit values directly.
+
+<Tip>
+  Prisma Studio is useful for verifying that a user's subscription data has been
+  written correctly after a Stripe webhook fires, or for manually marking a post
+  as published during development.
+</Tip>
+
+---
+
+## Database client (`lib/db.ts`)
+
+The application exports a single shared Prisma Client instance from `lib/db.ts`:
+
+```typescript lib/db.ts
+import { PrismaClient } from "@prisma/client"
+
+declare global {
+  var cachedPrisma: PrismaClient
+}
+
+let prisma: PrismaClient
+if (process.env.NODE_ENV === "production") {
+  prisma = new PrismaClient()
+} else {
+  if (!global.cachedPrisma) {
+    global.cachedPrisma = new PrismaClient()
+  }
+  prisma = global.cachedPrisma
+}
+
+export const db = prisma
+```
+
+In **development**, the client is cached on the Node.js global object. Without this, Next.js hot-reload would create a new `PrismaClient` instance on every file change, quickly exhausting the database connection pool.
+
+In **production**, a fresh `PrismaClient` is instantiated once per serverless function cold start, which is the correct behavior for stateless deployments.
+
+Import `db` anywhere in the application to run queries:
+
+```typescript
+import { db } from "@/lib/db"
+
+const posts = await db.post.findMany({ where: { published: true } })
+```
+
+---
+
+## Database URL format reference
+
+| Environment     | Example URL                                                                     |
+| --------------- | ------------------------------------------------------------------------------- |
+| Local MySQL     | `mysql://root:root@localhost:3306/taxonomy?schema=public`                        |
+| PlanetScale     | `mysql://user:pass@host.aws.connect.psdb.cloud/taxonomy?sslaccept=strict`       |
+| Docker Compose  | `mysql://root:root@db:3306/taxonomy?schema=public`                              |

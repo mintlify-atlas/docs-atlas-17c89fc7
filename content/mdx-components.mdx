@@ -1,0 +1,272 @@
+---
+title: MDX Components
+description: Reference for all custom React components available inside Taxonomy MDX files, including Callout, Card, and the Image component.
+---
+
+Taxonomy registers a set of custom React components that are available in every `.mdx` file without any imports. They are injected via the `components` prop in the `<Mdx>` wrapper component (`components/mdx-components.tsx`).
+
+<Note>
+  You do not need to import these components at the top of your MDX file. They are globally available in all `Doc`, `Post`, `Guide`, and `Page` content.
+</Note>
+
+## Available components
+
+<CardGroup cols={2}>
+  <Card title="Callout" icon="triangle-alert">
+    Highlighted note boxes in three severity variants: default, warning, and danger.
+  </Card>
+  <Card title="Card" icon="square" href="/content/mdx-components#card">
+    A linked or static card container with hover shadow. Supports markdown content inside.
+  </Card>
+  <Card title="Image" icon="image" href="/content/mdx-components#image">
+    The Next.js `<Image>` component with automatic optimisation.
+  </Card>
+  <Card title="HTML overrides" icon="code" href="/content/mdx-components#html-element-overrides">
+    Headings, paragraphs, lists, tables, blockquotes, and code are all styled automatically.
+  </Card>
+</CardGroup>
+
+---
+
+## Callout
+
+Use `<Callout>` to draw attention to important information. Three types are available, each with a distinct background colour.
+
+### Props
+
+| Prop       | Type                                   | Required | Default     |
+| ---------- | -------------------------------------- | -------- | ----------- |
+| `type`     | `"default" \| "warning" \| "danger"`  | No       | `"default"` |
+| `icon`     | `string`                               | No       | —           |
+| `children` | `React.ReactNode`                      | Yes      | —           |
+
+- `type="default"` — neutral border, no background tint (used for notes and tips)
+- `type="warning"` — yellow-50 background with a dark yellow border (used for caveats)
+- `type="danger"` — red-50 background with a dark red border (used for breaking changes or destructive actions)
+- `icon` — any emoji or unicode character rendered at `text-2xl` before the content
+
+### Usage
+
+````mdx
+<Callout>
+
+This is a **default** callout. You can embed Markdown inside it.
+
+</Callout>
+
+<Callout type="warning">
+
+This is a **warning** callout. It uses `type="warning"`.
+
+</Callout>
+
+<Callout type="danger">
+
+This is a **danger** callout. It uses `type="danger"`.
+
+</Callout>
+
+<Callout icon="💡">
+
+Use the `icon` prop to add an emoji before the content.
+
+</Callout>
+````
+
+<Tip>
+  Leave a blank line after the opening tag and before the closing tag when your callout body contains block-level Markdown (paragraphs, lists, headings). This ensures the Markdown parser treats the content as block content rather than inline text.
+</Tip>
+
+### Examples from the codebase
+
+The docs and blog posts use `<Callout>` extensively. Here is how `content/docs/documentation/code-blocks.mdx` uses it:
+
+```mdx
+<Callout>
+
+Thanks to Shiki, highlighting is done at build time. No JavaScript is sent
+to the client for runtime highlighting.
+
+</Callout>
+```
+
+And a warning variant from `content/blog/deploying-next-apps.mdx`:
+
+```mdx
+<Callout>
+  The text below is from the Tailwind CSS docs. I copied it here to test the
+  markdown styles. **Tailwind is awesome. You should use it.**
+</Callout>
+```
+
+---
+
+## Card
+
+`<Card>` renders a rounded, shadowed container. When an `href` prop is supplied, the entire card surface becomes a clickable link. Use it to build navigation grids or feature showcases.
+
+### Props
+
+| Prop       | Type                 | Required | Default |
+| ---------- | -------------------- | -------- | ------- |
+| `href`     | `string`             | No       | —       |
+| `disabled` | `boolean`            | No       | `false` |
+| `children` | `React.ReactNode`    | Yes      | —       |
+| `className`| `string`             | No       | —       |
+
+- When `disabled` is `true`, the card is rendered at 60 % opacity with a `cursor-not-allowed` style and the link target is set to `#`.
+- Children can contain any Markdown content including headings (`###`, `####`), paragraphs, bold/italic, and inline code. The card's inner layout suppresses top margin on `h3` and `h4` elements automatically.
+
+### Usage
+
+```mdx
+<Card href="/docs/documentation">
+
+### Documentation
+
+This documentation site is built using Contentlayer.
+
+</Card>
+```
+
+To display multiple cards side by side, nest them inside a grid. Because Taxonomy supports Tailwind classes in MDX, the original source uses a `div` grid — but when writing new content prefer wrapping in a prose-friendly container:
+
+```mdx
+<Card href="/docs/documentation">
+
+### Contentlayer
+
+Learn how to use MDX with Contentlayer.
+
+</Card>
+
+<Card href="/docs/documentation/components">
+
+### Components
+
+Using React components in Markdown.
+
+</Card>
+
+<Card href="/docs/documentation" disabled>
+
+### Coming soon
+
+This section is not yet available.
+
+</Card>
+```
+
+### Examples from the codebase
+
+The main docs index (`content/docs/index.mdx`) uses a two-column card grid:
+
+```mdx
+<Card href="/docs/documentation">
+
+### Documentation
+
+This documentation site built using Contentlayer.
+
+</Card>
+
+<Card href="/docs/blog" disabled>
+
+### Blog
+
+The blog built using Contentlayer and MDX.
+
+</Card>
+```
+
+---
+
+## Image
+
+`<Image>` maps directly to the Next.js `<Image>` component. It provides automatic image optimisation, lazy loading, and prevents layout shift.
+
+### Usage
+
+```mdx
+<Image
+  src="/images/blog/blog-post-4.jpg"
+  width="718"
+  height="404"
+  alt="A descriptive caption for the image"
+/>
+```
+
+Always provide `width`, `height`, and a descriptive `alt` attribute. The `alt` text is required for accessibility and is used by screen readers.
+
+<Warning>
+  Do not use the standard Markdown image syntax `![alt](src)` when you need a specific width or height. Use the `<Image>` component instead so that Next.js can optimise the asset.
+</Warning>
+
+---
+
+## HTML element overrides
+
+`components/mdx-components.tsx` overrides the default rendering for all standard HTML elements produced by Markdown. You do not need to do anything special — write standard Markdown and these styles apply automatically.
+
+<AccordionGroup>
+  <Accordion title="Headings — h1 through h6">
+    All headings use `scroll-m-20` for smooth anchor scrolling. Sizes descend from `text-4xl` (h1) to `text-base` (h6). `h2` has a bottom border and extra top margin (`mt-10`). Use `h2` and `h3` for the majority of page structure.
+  </Accordion>
+  <Accordion title="Paragraphs">
+    Paragraphs use `leading-7`. All paragraphs except the first child have `mt-6` top margin for comfortable vertical rhythm.
+  </Accordion>
+  <Accordion title="Links">
+    Links render as `font-medium` with an underline offset of 4px. They do not turn blue — the design intentionally uses dark gray for a less distracting look.
+  </Accordion>
+  <Accordion title="Lists — ul and ol">
+    Unordered lists (`-`, `*`) use `list-disc`. Ordered lists use `list-decimal`. Both have `my-6 ml-6` spacing. List items have `mt-2` between them.
+  </Accordion>
+  <Accordion title="Blockquote">
+    Blockquotes render with a `border-l-2` left bar and italic text. The content color shifts to `text-muted-foreground`.
+  </Accordion>
+  <Accordion title="Tables">
+    Tables are wrapped in a scroll container (`overflow-y-auto`) so they do not overflow on narrow viewports. Even rows get a `bg-muted` stripe. Header cells are bold; all cells have `px-4 py-2` padding.
+  </Accordion>
+  <Accordion title="Code — inline and block">
+    Inline `code` renders with a rounded border, monospace font, and slight padding. Fenced code blocks (`pre`) have a black background, rounded corners, and horizontal scrolling. See [Code Blocks](/content/code-blocks) for syntax highlighting options.
+  </Accordion>
+  <Accordion title="Images">
+    Markdown image syntax produces an `img` element with `rounded-md border` applied automatically.
+  </Accordion>
+  <Accordion title="Horizontal rule">
+    `---` in Markdown renders as `<hr>` with `my-4 md:my-8` spacing.
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Registering custom components
+
+To make a new React component available in MDX, add it to the `components` object in `components/mdx-components.tsx`:
+
+```tsx title="components/mdx-components.tsx"
+import { Callout } from "@/components/callout"
+import { MdxCard } from "@/components/mdx-card"
+import { CustomComponent } from "@/components/custom"   // your new component
+
+const components = {
+  Callout,
+  Card: MdxCard,
+  CustomComponent,                                       // registered here
+}
+```
+
+Once registered, the component is available in all MDX files by name:
+
+```mdx
+<CustomComponent propName="value" />
+```
+
+You can also override any HTML element tag by adding it to the same map:
+
+```tsx
+const components = {
+  // ...
+  hr: ({ ...props }) => <hr className="my-4 border-slate-200 md:my-6" />,
+}
+```

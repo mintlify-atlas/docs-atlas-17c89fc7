@@ -1,80 +1,230 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Clone the Taxonomy repository, configure your environment variables, and start the development server."
 ---
 
-## Get started in three steps
+This guide gets Taxonomy running on your machine. You will need accounts with GitHub (for OAuth), Postmark (for email), Stripe (for payments), and a MySQL-compatible database such as PlanetScale.
 
-Get your documentation site running locally and make your first customization.
+## Prerequisites
 
-### Step 1: Set up your local environment
+- **Node.js 18 or later** — check with `node -v`
+- **pnpm** — install with `npm install -g pnpm`
+- **A MySQL-compatible database** — PlanetScale is what the project targets; a local MySQL instance also works for development
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+## Setup
 
-### Step 2: Deploy your changes
+<Steps>
+  <Step title="Clone the repository">
+    ```bash
+    git clone https://github.com/shadcn/taxonomy.git
+    cd taxonomy
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Install dependencies">
+    The `postinstall` script runs `prisma generate` automatically after installation.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```bash
+    pnpm install
+    ```
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Copy the environment file">
+    ```bash
+    cp .env.example .env.local
+    ```
 
-### Step 3: Go live
+    Open `.env.local` in your editor — the sections below explain every variable.
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Configure environment variables">
+    Work through each variable group in `.env.local`.
 
-## Next steps
+    ### App URL
 
-Now that you have your docs running, explore these key features:
+    ```bash
+    NEXT_PUBLIC_APP_URL=http://localhost:3000
+    ```
 
-<CardGroup cols={2}>
+    Set this to your public URL in production (e.g. `https://myapp.com`). Used for building
+    absolute links throughout the app.
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    ---
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+    ### Authentication — NextAuth.js
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    ```bash
+    NEXTAUTH_URL=http://localhost:3000
+    NEXTAUTH_SECRET=
+    GITHUB_CLIENT_ID=
+    GITHUB_CLIENT_SECRET=
+    GITHUB_ACCESS_TOKEN=
+    ```
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    | Variable | How to get it |
+    |---|---|
+    | `NEXTAUTH_URL` | The canonical URL of your app. Optional in production on Vercel — NextAuth infers it automatically. |
+    | `NEXTAUTH_SECRET` | Run `openssl rand -base64 32` and paste the output. Required in all environments. |
+    | `GITHUB_CLIENT_ID` | Create an OAuth App at **GitHub → Settings → Developer settings → OAuth Apps**. Set the callback URL to `http://localhost:3000/api/auth/callback/github`. |
+    | `GITHUB_CLIENT_SECRET` | Generated alongside `GITHUB_CLIENT_ID` in the same OAuth App screen. |
+    | `GITHUB_ACCESS_TOKEN` | A personal access token used to fetch GitHub user data server-side. Create one at **GitHub → Settings → Developer settings → Personal access tokens**. |
 
-</CardGroup>
+    ---
+
+    ### Database
+
+    ```bash
+    DATABASE_URL="mysql://root:root@localhost:3306/taxonomy?schema=public"
+    ```
+
+    Replace the default with your actual connection string.
+
+    <Tip>
+      PlanetScale connection strings start with `mysql://` and include a
+      `?sslaccept=strict` parameter. Copy the string from the PlanetScale
+      dashboard under **Connect → Connect with Prisma**.
+    </Tip>
+
+    After setting `DATABASE_URL`, push the Prisma schema to your database:
+
+    ```bash
+    pnpm prisma db push
+    ```
+
+    ---
+
+    ### Email — Postmark
+
+    ```bash
+    SMTP_FROM=
+    POSTMARK_API_TOKEN=
+    POSTMARK_SIGN_IN_TEMPLATE=
+    POSTMARK_ACTIVATION_TEMPLATE=
+    ```
+
+    | Variable | Description |
+    |---|---|
+    | `SMTP_FROM` | The verified sender address in your Postmark account (e.g. `hello@yourdomain.com`). |
+    | `POSTMARK_API_TOKEN` | Found in your Postmark server under **API Tokens**. |
+    | `POSTMARK_SIGN_IN_TEMPLATE` | The numeric template ID for magic-link sign-in emails. |
+    | `POSTMARK_ACTIVATION_TEMPLATE` | The numeric template ID for account activation emails. |
+
+    <Note>
+      During local development, create a dedicated Postmark server for development and send emails to your own address. Postmark's free tier allows up to 100 emails per month — sufficient for development. Alternatively, see the [Email configuration](/configuration/email) page for local SMTP interception options.
+    </Note>
+
+    ---
+
+    ### Subscriptions — Stripe
+
+    ```bash
+    STRIPE_API_KEY=
+    STRIPE_WEBHOOK_SECRET=
+    STRIPE_PRO_MONTHLY_PLAN_ID=
+    ```
+
+    | Variable | Description |
+    |---|---|
+    | `STRIPE_API_KEY` | Your Stripe secret key — starts with `sk_test_` in test mode. Found in the Stripe Dashboard under **Developers → API keys**. |
+    | `STRIPE_WEBHOOK_SECRET` | The signing secret for your webhook endpoint — starts with `whsec_`. Create the endpoint in **Stripe → Developers → Webhooks** pointing to `http://localhost:3000/api/webhooks/stripe`. |
+    | `STRIPE_PRO_MONTHLY_PLAN_ID` | The Price ID of your PRO monthly product — starts with `price_`. Create a product in **Stripe → Products** and copy the Price ID. |
+
+    <Tip>
+      Use the Stripe CLI to forward webhook events to your local server during
+      development:
+
+      ```bash
+      stripe listen --forward-to localhost:3000/api/webhooks/stripe
+      ```
+
+      The CLI prints a webhook signing secret you can paste directly into
+      `STRIPE_WEBHOOK_SECRET`.
+    </Tip>
+  </Step>
+
+  <Step title="Start the development server">
+    The `dev` script runs Contentlayer (for MDX compilation) and Next.js concurrently.
+
+    ```bash
+    pnpm dev
+    ```
+
+    Open [http://localhost:3000](http://localhost:3000) in your browser.
+  </Step>
+</Steps>
+
+## First steps after signing in
+
+Once the server is running, here is how to explore the main areas of the app.
+
+### Sign in
+
+Navigate to `http://localhost:3000/login`. You can sign in with:
+
+- **GitHub** — OAuth flow using your configured `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET`
+- **Email** — magic link sent via Postmark to any address
+
+### Dashboard
+
+After signing in you land on `/dashboard`. This is the protected area of the app. From here you can:
+
+- View your posts — the free plan allows up to **3 posts**
+- Navigate to **Settings** (`/dashboard/settings`) to update your profile
+- Navigate to **Billing** (`/dashboard/billing`) to upgrade to the PRO plan
+
+### Create a post
+
+1. Click **New post** in the dashboard.
+2. The editor opens at `/editor/[postId]`.
+3. Type a title, then add content blocks (paragraph, heading, list, code, embed, table) using the Editor.js toolbar.
+4. Changes are saved to the database.
+5. Return to the dashboard to see the post listed. Toggle the **Published** switch to make it public.
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  The free plan caps users at 3 posts. A fourth post attempt redirects to the
+  billing page. The limit is enforced server-side in the post creation API
+  route.
 </Note>
+
+### Billing and upgrade
+
+Go to `/dashboard/billing` and click **Upgrade to PRO**. This creates a Stripe Checkout session. Complete the flow using a Stripe test card (e.g. `4242 4242 4242 4242`). The Stripe webhook handler syncs the subscription back to your database and unlocks unlimited posts.
+
+## Available scripts
+
+| Script | Command | Description |
+|---|---|---|
+| Development | `pnpm dev` | Starts Contentlayer and Next.js dev server concurrently |
+| Build | `pnpm build` | Compiles Contentlayer then builds Next.js |
+| Production preview | `pnpm preview` | Builds and starts the production server locally |
+| Turbo dev | `pnpm turbo` | Starts Next.js with the experimental Turbopack bundler |
+| Lint | `pnpm lint` | Runs ESLint across the project |
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Prisma cannot find schema.prisma at runtime">
+    This is a known issue with Prisma and Next.js serverless deployments. The
+    `serverComponentsExternalPackages: ["@prisma/client"]` setting in
+    `next.config.mjs` addresses this. If you still encounter it, ensure your
+    Prisma client is generated and that `prisma/schema.prisma` is included in
+    your deployment bundle.
+  </Accordion>
+  <Accordion title="pnpm dev is slow or hangs">
+    The Next.js 13 canary App Router can be slow in development — this is a
+    known limitation noted in the README. Try `pnpm turbo` to start Next.js
+    with the experimental Turbopack bundler instead.
+  </Accordion>
+  <Accordion title="GitHub sign-in fails with a callback error">
+    Double-check that the **Authorization callback URL** in your GitHub OAuth
+    App matches exactly: `http://localhost:3000/api/auth/callback/github`.
+    Trailing slashes and mismatched protocols (`http` vs `https`) will cause
+    the OAuth flow to reject the callback.
+  </Accordion>
+  <Accordion title="Stripe webhook events are not received locally">
+    Make sure the Stripe CLI is running and forwarding to the correct port. The
+    `STRIPE_WEBHOOK_SECRET` printed by the CLI must match what is in
+    `.env.local` — it is different from the secret shown in the Stripe
+    Dashboard for that endpoint.
+  </Accordion>
+</AccordionGroup>

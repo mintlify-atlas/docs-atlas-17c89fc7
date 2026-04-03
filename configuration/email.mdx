@@ -1,0 +1,217 @@
+---
+title: Email
+description: Configure Postmark to send magic-link sign-in emails and new account activation emails.
+---
+
+Taxonomy supports two authentication methods: GitHub OAuth and **magic-link email**. When a user enters their email address on the sign-in page, NextAuth.js generates a single-use token and sends them an email with a sign-in link. Clicking the link authenticates the user without a password.
+
+Outgoing email is sent through [Postmark](https://postmarkapp.com) using their template API.
+
+---
+
+## How magic-link authentication works
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant App
+    participant Postmark
+    User->>App: Enters email on /login
+    App->>App: Creates VerificationToken in DB
+    App->>Postmark: sendEmailWithTemplate(templateId, action_url)
+    Postmark->>User: Delivers sign-in email
+    User->>App: Clicks magic link
+    App->>App: Validates token, creates session
+    App->>User: Redirects to dashboard
+```
+
+The `lib/auth.ts` `sendVerificationRequest` handler determines which template to use based on whether the user's email has been verified before:
+
+- **New users** (no `emailVerified` date): receives the **activation** template.
+- **Returning users**: receives the **sign-in** template.
+
+Both templates receive two variables from the application:
+
+| Variable       | Value                                  |
+| -------------- | -------------------------------------- |
+| `action_url`   | The one-time magic link URL            |
+| `product_name` | The site name from `config/site.ts`    |
+
+---
+
+## Setting up Postmark
+
+<Steps>
+  <Step title="Create a Postmark account">
+    Sign up at [postmarkapp.com](https://postmarkapp.com). After confirming your
+    email, you will land in the Postmark dashboard.
+  </Step>
+
+  <Step title="Create a server">
+    In the Postmark dashboard, click **Servers → Create Server**. Name it after
+    your app (e.g. `taxonomy-dev`). A server represents an isolated sending
+    context with its own API token and message stream.
+  </Step>
+
+  <Step title="Get your API token">
+    Open your server, then navigate to **API Tokens**. Copy the server API
+    token — it starts with a UUID format.
+
+    Set this in your `.env.local`:
+
+    ```bash .env.local
+    POSTMARK_API_TOKEN=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+    ```
+  </Step>
+
+  <Step title="Add a sender signature">
+    Before Postmark can send on your behalf, you must verify the sender address.
+
+    Go to **Sender Signatures → Add Domain or Signature** and add the email
+    address you want to use as the sender (e.g. `hello@example.com`). Postmark
+    will send a confirmation email to that address.
+
+    Once verified, set it as your `SMTP_FROM` value:
+
+    ```bash .env.local
+    SMTP_FROM=hello@example.com
+    ```
+
+    <Tip>
+      For domain-level sending, add a full domain signature and configure the
+      DNS records Postmark provides. This improves deliverability and allows any
+      address at that domain to send without individual verification.
+    </Tip>
+  </Step>
+
+  <Step title="Create the sign-in template">
+    In the Postmark dashboard, go to **Email Templates → New Template**.
+
+    Create a template for returning users signing in. The template must include
+    a call-to-action button or link that uses the `action_url` variable.
+
+    **Minimum required template content:**
+
+    ```html
+    <p>Click the link below to sign in to {{ product_name }}.</p>
+    <a href="{{ action_url }}">Sign in</a>
+    ```
+
+    After saving, copy the numeric **Template ID** (shown in the template list
+    or URL) and set it:
+
+    ```bash .env.local
+    POSTMARK_SIGN_IN_TEMPLATE=12345678
+    ```
+  </Step>
+
+  <Step title="Create the activation template">
+    Create a second template for new users activating their account for the
+    first time. This is separate so you can customize the welcome messaging.
+
+    **Minimum required template content:**
+
+    ```html
+    <p>Welcome to {{ product_name }}. Click below to activate your account.</p>
+    <a href="{{ action_url }}">Activate account</a>
+    ```
+
+    Copy the numeric template ID and set it:
+
+    ```bash .env.local
+    POSTMARK_ACTIVATION_TEMPLATE=87654321
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Required environment variables
+
+<ParamField path="SMTP_FROM" type="string" required>
+  The verified sender email address. Displayed in the "From" field of all
+  outgoing emails. Must match a verified sender signature or domain in your
+  Postmark account.
+
+  Example: `hello@example.com`
+</ParamField>
+
+<ParamField path="POSTMARK_API_TOKEN" type="string" required>
+  The server-level API token from Postmark. Used to authenticate all API
+  requests made by the `postmark` Node.js SDK.
+</ParamField>
+
+<ParamField path="POSTMARK_SIGN_IN_TEMPLATE" type="string" required>
+  The numeric ID of the Postmark template sent to users who have previously
+  verified their email and are signing in again.
+
+  The template receives `action_url` (the magic link) and `product_name`.
+</ParamField>
+
+<ParamField path="POSTMARK_ACTIVATION_TEMPLATE" type="string" required>
+  The numeric ID of the Postmark template sent to first-time users who have
+  never verified their email address.
+
+  The template receives `action_url` (the magic link) and `product_name`.
+</ParamField>
+
+---
+
+## Template variable reference
+
+Both templates are called via `postmarkClient.sendEmailWithTemplate` with the following `TemplateModel`:
+
+```typescript
+TemplateModel: {
+  action_url: url,         // One-time NextAuth verification URL
+  product_name: siteConfig.name,  // From config/site.ts
+}
+```
+
+Use `{{ action_url }}` and `{{ product_name }}` as Postmark template placeholders in your HTML.
+
+---
+
+## Testing email locally
+
+Postmark does not provide a local sandbox. For local development, you have two options:
+
+<AccordionGroup>
+  <Accordion title="Use a real Postmark test server">
+    Create a dedicated Postmark server for development and send to your own
+    email address. Postmark's free tier allows up to 100 emails per month, which
+    is enough for development.
+
+    Use a development-only sender signature and set all four email env vars in
+    `.env.local`.
+  </Accordion>
+
+  <Accordion title="Intercept with a local SMTP tool">
+    You can temporarily replace the Postmark client with Nodemailer pointed at a
+    local SMTP catcher like [Mailpit](https://github.com/axllent/mailpit) or
+    [MailHog](https://github.com/mailhog/MailHog). These tools accept any email
+    without actually delivering it and display messages in a local web UI.
+
+    This requires modifying `lib/auth.ts` to use Nodemailer instead of the
+    Postmark client — only recommended for extended local development where you
+    want to avoid using Postmark quota.
+  </Accordion>
+</AccordionGroup>
+
+<Note>
+  The `X-Entity-Ref-ID` header is set on every outgoing email to a unique
+  timestamp. This prevents Gmail and other clients from threading multiple
+  sign-in emails into a single conversation, ensuring each magic link is
+  visible.
+</Note>
+
+---
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+| --- | --- |
+| `Missing template id` error on sign-in | `POSTMARK_SIGN_IN_TEMPLATE` or `POSTMARK_ACTIVATION_TEMPLATE` is empty |
+| `422 Unprocessable Entity` from Postmark | Template ID is not numeric, or the template does not exist on the server |
+| Email not delivered | Sender signature is not verified in Postmark |
+| `result.ErrorCode` thrown | Check the Postmark activity log for the specific error message |
